@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("UngDungOnThiAPI")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a24993986cad6b53f9a631e1b41b840ed958c16e")]
 [assembly: System.Reflection.AssemblyProductAttribute("UngDungOnThiAPI")]
 [assembly: System.Reflection.AssemblyTitleAttribute("UngDungOnThiAPI")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

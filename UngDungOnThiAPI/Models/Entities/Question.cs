@@ -9,6 +9,8 @@ public partial class Question
 
     public string QuestionContent { get; set; } = null!;
 
+    public string? QuestionType { get; set; }
+
     public string? Difficulty { get; set; }
 
     public string ScopeType { get; set; } = null!;

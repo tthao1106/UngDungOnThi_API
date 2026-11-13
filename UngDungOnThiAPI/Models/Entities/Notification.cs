@@ -17,6 +17,14 @@ public partial class Notification
 
     public DateTime? SentDate { get; set; }
 
+    public bool IsSent { get; set; } = true;
+
+    public int RecipientCount { get; set; }
+
+    public string? AudienceRoleNames { get; set; }
+
+    public string? SchoolId { get; set; }
+
     public string CreatedBy { get; set; } = null!;
 
     public virtual Account CreatedByNavigation { get; set; } = null!;

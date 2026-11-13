@@ -163,6 +163,7 @@ public partial class StudyAppContext : DbContext
 
             entity.Property(e => e.ExamId).HasColumnName("ExamID");
             entity.Property(e => e.QuestionId).HasColumnName("QuestionID");
+            entity.Property(e => e.PartNumber).HasColumnName("PartNumber");
 
             entity.HasOne(d => d.Exam).WithMany(p => p.ExamQuestions)
                 .HasForeignKey(d => d.ExamId)
@@ -180,6 +181,10 @@ public partial class StudyAppContext : DbContext
             entity.Property(e => e.NotificationId).HasColumnName("NotificationID");
             entity.Property(e => e.CreatedDate).HasDefaultValueSql("CURRENT_TIMESTAMP");
             entity.Property(e => e.NotificationType).HasDefaultValue("OTHER");
+            entity.Property(e => e.IsSent).HasDefaultValue(true);
+            entity.Property(e => e.RecipientCount).HasDefaultValue(0);
+            entity.Property(e => e.AudienceRoleNames).HasColumnName("AudienceRoleNames");
+            entity.Property(e => e.SchoolId).HasColumnName("SchoolID");
 
             entity.HasOne(d => d.CreatedByNavigation).WithMany(p => p.Notifications)
                 .HasForeignKey(d => d.CreatedBy)
@@ -193,6 +198,7 @@ public partial class StudyAppContext : DbContext
             entity.HasIndex(e => e.TopicId, "IX_Question_Topic");
 
             entity.Property(e => e.QuestionId).HasColumnName("QuestionID");
+            entity.Property(e => e.QuestionType).HasColumnName("QuestionType");
             entity.Property(e => e.AccountId).HasColumnName("AccountID");
             entity.Property(e => e.SchoolId).HasColumnName("SchoolID");
             entity.Property(e => e.ScopeType).HasDefaultValue("SYSTEM");

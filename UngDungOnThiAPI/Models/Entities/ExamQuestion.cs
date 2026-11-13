@@ -11,6 +11,8 @@ public partial class ExamQuestion
 
     public int QuestionOrder { get; set; }
 
+    public int? PartNumber { get; set; }
+
     public virtual Exam Exam { get; set; } = null!;
 
     public virtual Question Question { get; set; } = null!;

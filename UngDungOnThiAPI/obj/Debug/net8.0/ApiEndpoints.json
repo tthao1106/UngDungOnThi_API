@@ -327,6 +327,22 @@
   },
   {
     "ContainingType": "UngDungOnThiAPI.Controllers.AdminController",
+    "Method": "DeleteSchool",
+    "RelativePath": "api/Admin/schools/{id}/permanent",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UngDungOnThiAPI.Controllers.AdminController",
     "Method": "GetNextSchoolId",
     "RelativePath": "api/Admin/schools/next-id",
     "HttpMethod": "GET",
@@ -402,6 +418,22 @@
     "ContainingType": "UngDungOnThiAPI.Controllers.AdminController",
     "Method": "DeactivateTopic",
     "RelativePath": "api/Admin/topics/{id}",
+    "HttpMethod": "DELETE",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "id",
+        "Type": "System.String",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "UngDungOnThiAPI.Controllers.AdminController",
+    "Method": "DeleteTopic",
+    "RelativePath": "api/Admin/topics/{id}/permanent",
     "HttpMethod": "DELETE",
     "IsController": true,
     "Order": 0,

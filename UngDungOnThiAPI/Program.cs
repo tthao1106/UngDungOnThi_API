@@ -482,6 +482,22 @@ static async Task EnsureQuestionSampleDataAsync(IServiceProvider services)
     {
         await context.SaveChangesAsync();
     }
+
+    var sampleDifficulties = samples.ToDictionary(
+        sample => sample.QuestionId,
+        sample => sample.Difficulty);
+    var existingSamples = await context.Questions
+        .Where(question => sampleIds.Contains(question.QuestionId))
+        .ToListAsync();
+    foreach (var question in existingSamples)
+    {
+        if (sampleDifficulties.TryGetValue(question.QuestionId, out var difficulty))
+        {
+            question.Difficulty = difficulty;
+        }
+    }
+
+    await context.SaveChangesAsync();
 }
 
 static async Task EnsureThptqg2025SampleExamsAsync(IServiceProvider services)

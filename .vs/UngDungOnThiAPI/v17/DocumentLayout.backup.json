@@ -3,12 +3,12 @@
   "WorkspaceRootPath": "D:\\baitap\\UngDungOnThi_API\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|d:\\baitap\\ungdungonthi_api\\ungdungonthiapi\\models\\studyappcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|solutionrelative:ungdungonthiapi\\models\\studyappcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|d:\\baitap\\ungdungonthi_api\\ungdungonthiapi\\data\\study_app_db_sqlite.sql||{CC5D8DF0-88F4-4BB2-9DBB-B48CEE65C30A}",
       "RelativeMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|solutionrelative:ungdungonthiapi\\data\\study_app_db_sqlite.sql||{CC5D8DF0-88F4-4BB2-9DBB-B48CEE65C30A}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|d:\\baitap\\ungdungonthi_api\\ungdungonthiapi\\models\\studyappcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|solutionrelative:ungdungonthiapi\\models\\studyappcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{3FDFB531-5988-4738-BABC-22E70FA9BBD2}|UngDungOnThiAPI\\UngDungOnThiAPI.csproj|d:\\baitap\\ungdungonthi_api\\ungdungonthiapi\\properties\\launchsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
@@ -42,7 +42,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 4,
+          "SelectedChildIndex": 5,
           "Children": [
             {
               "$type": "Bookmark",
@@ -71,8 +71,7 @@
               "RelativeToolTip": "UngDungOnThiAPI\\Properties\\launchSettings.json",
               "ViewState": "AgIAAAYAAAAAAAAAAAAAABMAAAAHAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-11-10T14:02:05.402Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-10T14:02:05.402Z"
             },
             {
               "$type": "Document",
@@ -84,12 +83,11 @@
               "RelativeToolTip": "UngDungOnThiAPI\\Controllers\\AuthController.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-10T13:48:04.568Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-10T13:48:04.568Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "StudyAppContext.cs",
               "DocumentMoniker": "D:\\baitap\\UngDungOnThi_API\\UngDungOnThiAPI\\Models\\StudyAppContext.cs",
               "RelativeDocumentMoniker": "UngDungOnThiAPI\\Models\\StudyAppContext.cs",
@@ -102,7 +100,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 0,
               "Title": "STUDY_APP_DB_SQLite.sql ",
               "DocumentMoniker": "D:\\baitap\\UngDungOnThi_API\\UngDungOnThiAPI\\Data\\STUDY_APP_DB_SQLite.sql",
               "RelativeDocumentMoniker": "UngDungOnThiAPI\\Data\\STUDY_APP_DB_SQLite.sql",
@@ -135,8 +133,7 @@
               "RelativeToolTip": "UngDungOnThiAPI\\Controllers\\WeatherForecastController.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-03T15:49:47.241Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-11-03T15:49:47.241Z"
             }
           ]
         },

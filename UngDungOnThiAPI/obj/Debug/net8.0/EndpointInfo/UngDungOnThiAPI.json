@@ -153,6 +153,28 @@
         }
       }
     },
+    "/api/Admin/schools/{id}/permanent": {
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Admin/topics": {
       "get": {
         "tags": [
@@ -243,6 +265,28 @@
           }
         }
       },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/Admin/topics/{id}/permanent": {
       "delete": {
         "tags": [
           "Admin"
@@ -979,6 +1023,10 @@
           "questionContent": {
             "minLength": 1,
             "type": "string"
+          },
+          "questionType": {
+            "type": "string",
+            "nullable": true
           },
           "difficulty": {
             "type": "string",

@@ -107,6 +107,30 @@ public sealed class AdminController : ControllerBase
         {
             return ValidationProblem(ModelState);
         }
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                input.Email.Trim(),
+                @"^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,63}$"))
+        {
+            ModelState.AddModelError(nameof(input.Email), "Email chưa đúng định dạng.");
+        }
+        if (!System.Text.RegularExpressions.Regex.IsMatch(
+                input.PhoneNumber?.Trim() ?? "",
+                @"^[0-9]{10}$"))
+        {
+            ModelState.AddModelError(
+                nameof(input.PhoneNumber),
+                "Số điện thoại phải gồm đúng 10 chữ số.");
+        }
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        var duplicate = await ValidateSchoolDuplicate(input);
+        if (duplicate is not null)
+        {
+            return Conflict(new { message = duplicate });
+        }
 
         var school = new School
         {
@@ -136,6 +160,11 @@ public sealed class AdminController : ControllerBase
         {
             return NotFound();
         }
+        var duplicate = await ValidateSchoolDuplicate(input, id);
+        if (duplicate is not null)
+        {
+            return Conflict(new { message = duplicate });
+        }
 
         school.SchoolName = input.SchoolName.Trim();
         school.Address = input.Address.Trim();
@@ -158,6 +187,32 @@ public sealed class AdminController : ControllerBase
 
         school.Status = 0;
         AddLog("Khóa trường học", "SCHOOL");
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpDelete("schools/{id}/permanent")]
+    public async Task<IActionResult> DeleteSchool(string id)
+    {
+        var school = await _context.Schools.FindAsync(id);
+        if (school is null)
+        {
+            return NotFound();
+        }
+        if (await _context.Accounts.AnyAsync(account => account.SchoolId == id))
+        {
+            return Conflict(new { message = "Không thể xóa trường còn tài khoản." });
+        }
+        if (await _context.Exams.AnyAsync(exam => exam.SchoolId == id)
+            || await _context.Questions.AnyAsync(question => question.SchoolId == id)
+            || await _context.StudyMaterials.AnyAsync(material => material.SchoolId == id)
+            || await _context.Notifications.AnyAsync(notification => notification.SchoolId == id))
+        {
+            return Conflict(new { message = "Không thể xóa trường còn dữ liệu liên quan." });
+        }
+
+        _context.Schools.Remove(school);
+        AddLog("Xóa trường học", "SCHOOL");
         await _context.SaveChangesAsync();
         return NoContent();
     }
@@ -257,6 +312,35 @@ public sealed class AdminController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("topics/{id}/permanent")]
+    public async Task<IActionResult> DeleteTopic(string id)
+    {
+        var topic = await _context.Topics.FindAsync(id);
+        if (topic is null)
+        {
+            return NotFound();
+        }
+        if (await _context.Questions.AnyAsync(question => question.TopicId == id))
+        {
+            return Conflict(new
+            {
+                message = "Không thể xóa chuyên đề còn câu hỏi. Hãy chuyển câu hỏi trước."
+            });
+        }
+        if (await _context.StudyPlanDetails.AnyAsync(detail => detail.TopicId == id))
+        {
+            return Conflict(new
+            {
+                message = "Không thể xóa chuyên đề đang được dùng trong lộ trình học."
+            });
+        }
+
+        _context.Topics.Remove(topic);
+        AddLog("Xóa chuyên đề", "TOPIC");
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpGet("questions")]
     public async Task<IActionResult> GetQuestions(
         [FromQuery] string? subjectId,
@@ -351,7 +435,7 @@ public sealed class AdminController : ControllerBase
         {
             return ValidationProblem(ModelState);
         }
-        var validation = await ValidateQuestionInput(input);
+        var validation = await ValidateQuestionInput(input, id);
         if (validation is not null)
         {
             return BadRequest(new { message = validation });
@@ -836,6 +920,10 @@ public sealed class AdminController : ControllerBase
         {
             return BadRequest(new { message = "Mật khẩu hiện tại không chính xác." });
         }
+        if (BCrypt.Net.BCrypt.Verify(input.NewPassword, account.Password))
+        {
+            return BadRequest(new { message = "Mật khẩu mới phải khác mật khẩu hiện tại." });
+        }
         account.Password = BCrypt.Net.BCrypt.HashPassword(input.NewPassword);
         AddLog("Đổi mật khẩu", "ACCOUNT");
         await _context.SaveChangesAsync();
@@ -871,7 +959,45 @@ public sealed class AdminController : ControllerBase
         account.CreatedDate
     };
 
-    private async Task<string?> ValidateQuestionInput(QuestionInput input)
+    private async Task<string?> ValidateSchoolDuplicate(
+        SchoolInput input,
+        string? excludedSchoolId = null)
+    {
+        var schools = _context.Schools.AsQueryable();
+        if (excludedSchoolId is not null)
+        {
+            schools = schools.Where(school => school.SchoolId != excludedSchoolId);
+        }
+
+        var existingSchools = await schools
+            .Select(school => new { school.SchoolName, school.Email })
+            .ToListAsync();
+        var normalizedName = NormalizeDuplicateText(input.SchoolName);
+        if (existingSchools.Any(school =>
+                string.Equals(
+                    NormalizeDuplicateText(school.SchoolName),
+                    normalizedName,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return "Tên trường này đã tồn tại.";
+        }
+
+        var normalizedEmail = input.Email.Trim();
+        if (existingSchools.Any(school =>
+                string.Equals(
+                    school.Email.Trim(),
+                    normalizedEmail,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return "Email trường này đã được sử dụng.";
+        }
+
+        return null;
+    }
+
+    private async Task<string?> ValidateQuestionInput(
+        QuestionInput input,
+        string? excludedQuestionId = null)
     {
         if (!string.IsNullOrWhiteSpace(input.TopicId)
             && !await _context.Topics.AnyAsync(topic => topic.TopicId == input.TopicId))
@@ -917,8 +1043,31 @@ public sealed class AdminController : ControllerBase
         {
             return "Câu hỏi phải có đúng một đáp án đúng.";
         }
+
+        var questions = _context.Questions
+            .Where(question => question.TopicId == input.TopicId);
+        if (excludedQuestionId is not null)
+        {
+            questions = questions.Where(question => question.QuestionId != excludedQuestionId);
+        }
+        var existingContents = await questions
+            .Select(question => question.QuestionContent)
+            .ToListAsync();
+        var normalizedContent = NormalizeDuplicateText(input.QuestionContent);
+        if (existingContents.Any(content =>
+                string.Equals(
+                    NormalizeDuplicateText(content),
+                    normalizedContent,
+                    StringComparison.OrdinalIgnoreCase)))
+        {
+            return "Câu hỏi có nội dung trùng với câu hỏi đã có trong chuyên đề.";
+        }
+
         return null;
     }
+
+    private static string NormalizeDuplicateText(string value) =>
+        string.Join(" ", value.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     private static string? ResolveQuestionType(
         string? requestedType,

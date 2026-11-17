@@ -66,44 +66,70 @@ namespace UngDungOnThiAPI.Importer
                 ImageAnswer = source.ImageAnswer
             };
 
-            string questionText = source.Question.Replace("\t", " ");
+            string questionText = source.Question;
+            var optionMarkers = Regex.Matches(
+                questionText,
+                @"(?m)(?:^|[\r\n\t]|[?!.])\s*\.?\s*([ABCD])\.\s*",
+                RegexOptions.Singleline);
 
-            var matches = Regex.Matches(
-                 questionText,
-                 @"(?m)(?:^|\n)\s*([ABCD])\.\s*(.*?)(?=(?:\n\s*[ABCD]\.\s*)|\s*$)",
-                 RegexOptions.Singleline);
-
-            if (matches.Count > 0)
-            {
-                int firstOptionIndex = matches[0].Index;
-                parsed.QuestionContent =
-                    questionText.Substring(0, firstOptionIndex).Trim();
-
-                foreach (Match match in matches)
-                {
-                    string letter = match.Groups[1].Value.Trim();
-
-                    parsed.Answers.Add(new ParsedAnswer
-                    {
-                        AnswerLetter = letter,
-                        AnswerContent = match.Groups[2].Value.Trim(),
-                        IsCorrect = letter.Equals(
-                            source.Choice.Trim(),
-                            StringComparison.OrdinalIgnoreCase)
-                    });
-                }
-            }
-            else
-            {
-                parsed.QuestionContent = questionText.Trim();
-            }
-
-            if (parsed.Answers.Count == 0)
+            if (optionMarkers.Count == 0)
             {
                 throw new Exception(
                     $"Không tách được đáp án câu {source.ID}. " +
-                    $"Nội dung gốc: {questionText}"
-                );
+                    $"Nội dung gốc: {questionText}");
+            }
+
+            int firstOptionIndex = optionMarkers[0].Groups[1].Index;
+            string questionContent = questionText[..firstOptionIndex];
+            questionContent = Regex.Replace(
+                questionContent,
+                @"(?:\r?\n)\s*\.\s*$",
+                "");
+            parsed.QuestionContent = questionContent.Trim().TrimEnd('.');
+
+            for (int optionIndex = 0; optionIndex < optionMarkers.Count; optionIndex++)
+            {
+                var marker = optionMarkers[optionIndex];
+                string letter = marker.Groups[1].Value;
+                int contentEnd = optionIndex + 1 < optionMarkers.Count
+                    ? optionMarkers[optionIndex + 1].Index
+                    : questionText.Length;
+                string content = questionText[
+                    (marker.Index + marker.Length)..contentEnd].Trim();
+
+                if (optionIndex + 1 < optionMarkers.Count)
+                {
+                    string nextLetter =
+                        optionMarkers[optionIndex + 1].Groups[1].Value;
+                    int missingOptionCount =
+                        nextLetter[0] - letter[0] - 1;
+                    var contentLines = content.Split(
+                        ['\r', '\n'],
+                        StringSplitOptions.RemoveEmptyEntries
+                            | StringSplitOptions.TrimEntries);
+
+                    if (missingOptionCount == 1 && contentLines.Length == 2)
+                    {
+                        AddAnswer(letter, contentLines[0]);
+                        AddAnswer(
+                            ((char)(letter[0] + 1)).ToString(),
+                            contentLines[1]);
+                        continue;
+                    }
+                }
+
+                AddAnswer(letter, content);
+            }
+
+            string[] expectedLetters = ["A", "B", "C", "D"];
+            string[] optionLetters = parsed.Answers
+                .Select(answer => answer.AnswerLetter)
+                .ToArray();
+            if (!optionLetters.SequenceEqual(expectedLetters))
+            {
+                throw new Exception(
+                    $"Câu {source.ID} phải có đủ lựa chọn A-D. " +
+                    $"Các đáp án parser tách được: [{string.Join(", ", optionLetters)}].");
             }
 
             string correctChoice = source.Choice.Trim();
@@ -113,19 +139,30 @@ namespace UngDungOnThiAPI.Importer
                     correctChoice,
                     StringComparison.OrdinalIgnoreCase)))
             {
-                string parsedLetters = string.Join(
+                string parsedLetterList = string.Join(
                     ", ",
                     parsed.Answers.Select(a => a.AnswerLetter)
                 );
 
                 throw new Exception(
                     $"Đáp án đúng '{source.Choice}' không khớp câu {source.ID}. " +
-                    $"Các đáp án parser tách được: [{parsedLetters}]"
+                    $"Các đáp án parser tách được: [{parsedLetterList}]"
                 );
             }
 
             return parsed;
 
+            void AddAnswer(string letter, string content)
+            {
+                parsed.Answers.Add(new ParsedAnswer
+                {
+                    AnswerLetter = letter,
+                    AnswerContent = content,
+                    IsCorrect = letter.Equals(
+                        source.Choice.Trim(),
+                        StringComparison.OrdinalIgnoreCase)
+                });
+            }
         }
     }
 }

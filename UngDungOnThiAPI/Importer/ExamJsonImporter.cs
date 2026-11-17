@@ -81,6 +81,29 @@ namespace UngDungOnThiAPI.Importer
                     }
                 }
 
+                string? topicId;
+                using (var topicCommand = connection.CreateCommand())
+                {
+                    topicCommand.Transaction = transaction;
+                    topicCommand.CommandText = @"
+                        SELECT TopicID
+                        FROM TOPIC
+                        WHERE SubjectID = $subjectId
+                        ORDER BY
+                            CASE WHEN TopicName = 'Tổng hợp đề thi' THEN 0 ELSE 1 END,
+                            TopicID
+                        LIMIT 1;
+                    ";
+                    topicCommand.Parameters.AddWithValue("$subjectId", subjectId);
+                    topicId = (string?)await topicCommand.ExecuteScalarAsync();
+                }
+
+                if (topicId is null)
+                {
+                    throw new InvalidOperationException(
+                        $"Không tìm thấy chuyên đề để gán câu hỏi cho môn {subjectId}.");
+                }
+
                 // 5. Thêm đề thi
                 using (var command = connection.CreateCommand())
                 {
@@ -148,6 +171,7 @@ namespace UngDungOnThiAPI.Importer
                             (
                                 QuestionID,
                                 QuestionContent,
+                                QuestionType,
                                 Difficulty,
                                 ScopeType,
                                 SchoolID,
@@ -161,11 +185,12 @@ namespace UngDungOnThiAPI.Importer
                             (
                                 $id,
                                 $content,
+                                'MULTIPLE_CHOICE',
                                 NULL,
                                 'SYSTEM',
                                 NULL,
                                 $explanation,
-                                NULL,
+                                $topicId,
                                 $imageQuestion,
                                 $imageAnswer,
                                 'AC001'
@@ -177,6 +202,7 @@ namespace UngDungOnThiAPI.Importer
 
                         command.Parameters.AddWithValue(
                             "$content", question.QuestionContent);
+                        command.Parameters.AddWithValue("$topicId", topicId);
 
                         command.Parameters.AddWithValue(
                             "$explanation",

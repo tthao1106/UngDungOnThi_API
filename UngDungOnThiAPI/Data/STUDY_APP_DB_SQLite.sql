@@ -107,6 +107,7 @@ CREATE TABLE QUESTION
 (
     QuestionID      TEXT NOT NULL PRIMARY KEY,
     QuestionContent TEXT NOT NULL,
+    QuestionType    TEXT NULL,
     Difficulty      TEXT NULL,
     ScopeType       TEXT NOT NULL DEFAULT 'SYSTEM',
     SchoolID        TEXT NULL,
@@ -172,6 +173,7 @@ CREATE TABLE EXAM_QUESTION
     ExamID        TEXT NOT NULL,
     QuestionID    TEXT NOT NULL,
     QuestionOrder INTEGER NOT NULL, -- thứ tự trong đề
+    PartNumber    INTEGER NULL,
 
     CONSTRAINT PK_ExamQuestion PRIMARY KEY (ExamID, QuestionID),
     CONSTRAINT FK_ExamQuestion_Exam FOREIGN KEY (ExamID) REFERENCES EXAM(ExamID),

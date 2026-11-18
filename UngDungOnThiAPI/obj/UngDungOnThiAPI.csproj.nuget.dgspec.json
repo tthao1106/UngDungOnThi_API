@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj": {}
+    "C:\\Quyen\\HK1_26-27\\PTUDDD\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj": {}
   },
   "projects": {
-    "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj": {
+    "C:\\Quyen\\HK1_26-27\\PTUDDD\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
+        "projectUniqueName": "C:\\Quyen\\HK1_26-27\\PTUDDD\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
         "projectName": "UngDungOnThiAPI",
-        "projectPath": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
-        "packagesPath": "C:\\Users\\dangt\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThiAPI\\obj\\",
+        "projectPath": "C:\\Quyen\\HK1_26-27\\PTUDDD\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
+        "packagesPath": "C:\\Users\\admin\\.nuget\\packages\\",
+        "outputPath": "C:\\Quyen\\HK1_26-27\\PTUDDD\\UngDungOnThi_API\\UngDungOnThiAPI\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\dangt\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\admin\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -26,6 +26,7 @@
         ],
         "sources": {
           "C:\\Program Files (x86)\\Microsoft SDKs\\NuGetPackages\\": {},
+          "C:\\Program Files\\dotnet\\library-packs": {},
           "https://api.nuget.org/v3/index.json": {}
         },
         "frameworks": {
@@ -44,7 +45,7 @@
           "auditLevel": "low",
           "auditMode": "direct"
         },
-        "SdkAnalysisLevel": "9.0.300"
+        "SdkAnalysisLevel": "9.0.100"
       },
       "frameworks": {
         "net8.0": {
@@ -98,7 +99,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.314/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.101/PortableRuntimeIdentifierGraph.json"
         }
       }
     }

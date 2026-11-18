@@ -1,4 +1,4 @@
-
+using Microsoft.Extensions.FileProviders;
 using Microsoft.EntityFrameworkCore;
 using UngDungOnThiAPI.DataAccess;
 
@@ -21,6 +21,15 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
+// Cho phép Flutter (kể cả Flutter web) gọi API
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
 var app = builder.Build();
 
 // Cấu hình Swagger
@@ -31,6 +40,19 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowAll");
+
+// Phục vụ ảnh của đề thi
+var datasetDir = Path.Combine(builder.Environment.ContentRootPath, "Dataset", "Subject");
+if (Directory.Exists(datasetDir))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(datasetDir),
+        RequestPath = "/dataset"
+    });
+}
 
 app.UseAuthorization();
 

@@ -38,4 +38,5 @@ public partial class Exam
     public virtual School? School { get; set; }
 
     public virtual Subject? Subject { get; set; }
+    public bool IsDeleted { get; set; } = false;    
 }

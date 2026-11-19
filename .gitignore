@@ -1,1 +1,9 @@
 /UngDungOnThiAPI/wwwroot/uploads/materials/
+
+.vs/
+**/bin/
+**/obj/
+
+.vs/
+**/bin/
+**/obj/

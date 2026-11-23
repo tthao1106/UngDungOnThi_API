@@ -7,6 +7,7 @@ namespace UngDungOnThiAPI.Models.Entities;
 
 public partial class Account
 {
+    public string? FirebaseUid { get; set; }
     public string AccountId { get; set; } = null!;
 
     public string Email { get; set; } = null!;

@@ -7,9 +7,35 @@ using System.Text;
 using Microsoft.OpenApi.Models;
 using UngDungOnThiAPI.Services;
 using UngDungOnThiAPI.Models.Entities;
+using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
 
 
 var builder = WebApplication.CreateBuilder(args);
+var firebaseProjectId = builder.Configuration["Firebase:ProjectId"]
+    ?? throw new InvalidOperationException("Missing Firebase:ProjectId");
+
+var firebaseCredentialPath = builder.Configuration["Firebase:CredentialPath"]
+    ?? throw new InvalidOperationException("Missing Firebase:CredentialPath");
+
+var credentialFullPath = Path.GetFullPath(
+    firebaseCredentialPath,
+    builder.Environment.ContentRootPath
+);
+
+if (!File.Exists(credentialFullPath))
+{
+    throw new FileNotFoundException(
+        "Không tìm thấy Firebase Service Account JSON.",
+        credentialFullPath
+    );
+}
+
+FirebaseApp.Create(new AppOptions
+{
+    Credential = GoogleCredential.FromFile(credentialFullPath),
+    ProjectId = firebaseProjectId
+});
 if (!string.IsNullOrEmpty(builder.Environment.WebRootPath))
 {
     Directory.CreateDirectory(builder.Environment.WebRootPath);
@@ -715,3 +741,4 @@ static UngDungOnThiAPI.Models.Entities.Answer SampleAnswer(
     AnswerLetter = letter,
     IsCorrect = isCorrect ? 1 : 0
 };
+

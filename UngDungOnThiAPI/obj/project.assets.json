@@ -11,12 +11,12 @@
           "lib/netstandard2.1/BCrypt-Net-Next.dll": {}
         }
       },
-      "FirebaseAdmin/3.7.0": {
+      "FirebaseAdmin/3.7.1": {
         "type": "package",
         "dependencies": {
-          "Google.Api.Gax.Rest": "4.13.1",
-          "Google.Apis.Auth": "1.73.0",
-          "System.Collections.Immutable": "8.0.0"
+          "Google.Api.Gax.Rest": "4.15.2",
+          "Google.Apis.Auth": "1.77.0",
+          "System.Collections.Immutable": "10.0.14"
         },
         "compile": {
           "lib/net6.0/FirebaseAdmin.dll": {
@@ -29,7 +29,7 @@
           }
         }
       },
-      "Google.Api.Gax/4.13.1": {
+      "Google.Api.Gax/4.15.2": {
         "type": "package",
         "dependencies": {
           "Microsoft.Bcl.AsyncInterfaces": "6.0.0",
@@ -47,11 +47,11 @@
           }
         }
       },
-      "Google.Api.Gax.Rest/4.13.1": {
+      "Google.Api.Gax.Rest/4.15.2": {
         "type": "package",
         "dependencies": {
-          "Google.Api.Gax": "4.13.1",
-          "Google.Apis.Auth": "1.73.0",
+          "Google.Api.Gax": "4.15.2",
+          "Google.Apis.Auth": "1.77.0",
           "Microsoft.Extensions.DependencyInjection.Abstractions": "6.0.0"
         },
         "compile": {
@@ -1378,7 +1378,7 @@
           "buildTransitive/net6.0/_._": {}
         }
       },
-      "System.Collections.Immutable/8.0.0": {
+      "System.Collections.Immutable/10.0.14": {
         "type": "package",
         "compile": {
           "lib/net8.0/System.Collections.Immutable.dll": {
@@ -1391,7 +1391,7 @@
           }
         },
         "build": {
-          "buildTransitive/net6.0/_._": {}
+          "buildTransitive/net8.0/_._": {}
         }
       },
       "System.Composition/7.0.0": {
@@ -1831,15 +1831,15 @@
         "readme.md"
       ]
     },
-    "FirebaseAdmin/3.7.0": {
-      "sha512": "9XRXSMGmEBarZm1ojMDqRUDUvWGKwDiJh52D19TqUDOdNu43ZMnGg5k8Az6A758rZu5rV7qo2sLofH0J+OEcyg==",
+    "FirebaseAdmin/3.7.1": {
+      "sha512": "1RjzXmZ44JhrQsdLLo3DoRj7h8eACEvAIoGpslYRG94lp3SFojzFPcUhqbeR7+uS69ADlR4hKkGmK+ApoJSRRA==",
       "type": "package",
-      "path": "firebaseadmin/3.7.0",
+      "path": "firebaseadmin/3.7.1",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "README.md",
-        "firebaseadmin.3.7.0.nupkg.sha512",
+        "firebaseadmin.3.7.1.nupkg.sha512",
         "firebaseadmin.nuspec",
         "lib/net462/FirebaseAdmin.dll",
         "lib/net462/FirebaseAdmin.xml",
@@ -1849,16 +1849,16 @@
         "lib/netstandard2.0/FirebaseAdmin.xml"
       ]
     },
-    "Google.Api.Gax/4.13.1": {
-      "sha512": "ujDpZk7O2VqAEIqcSlhH0FKzVpGZWly/qcNjHxpNUrL445Tei9PHnu4V1pwW2WDiMDvo3TpL1Bi4DeU525Afrg==",
+    "Google.Api.Gax/4.15.2": {
+      "sha512": "KsA52zqUo9M5wfVmUILa2D73r29ga0Zgzw9AUncEGNqrTrkOjE71a0vJDNNHSw7grhef4YfHmHJc8V4aMOSzSw==",
       "type": "package",
-      "path": "google.api.gax/4.13.1",
+      "path": "google.api.gax/4.15.2",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "LICENSE",
         "NuGetIcon.png",
-        "google.api.gax.4.13.1.nupkg.sha512",
+        "google.api.gax.4.15.2.nupkg.sha512",
         "google.api.gax.nuspec",
         "lib/net462/Google.Api.Gax.dll",
         "lib/net462/Google.Api.Gax.pdb",
@@ -1868,16 +1868,16 @@
         "lib/netstandard2.0/Google.Api.Gax.xml"
       ]
     },
-    "Google.Api.Gax.Rest/4.13.1": {
-      "sha512": "wDfFZXKoHC6sy+Yfub/4cLQOb5ozBVPqDOrxCUAeTfku4d96ILqgzulJSdkPHbiT3oWB3hlYTdJgUwNSJjyo+A==",
+    "Google.Api.Gax.Rest/4.15.2": {
+      "sha512": "aKJt5A0Y+5YU8YU2rD8olT/sfWagN6EgocvB6zV56wlNGKmNoq1pHhvuB8Gcbu1mxDH0exdyyR2kmbumBfxaFA==",
       "type": "package",
-      "path": "google.api.gax.rest/4.13.1",
+      "path": "google.api.gax.rest/4.15.2",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "LICENSE",
         "NuGetIcon.png",
-        "google.api.gax.rest.4.13.1.nupkg.sha512",
+        "google.api.gax.rest.4.15.2.nupkg.sha512",
         "google.api.gax.rest.nuspec",
         "lib/net462/Google.Api.Gax.Rest.dll",
         "lib/net462/Google.Api.Gax.Rest.pdb",
@@ -4316,32 +4316,31 @@
         "useSharedDesignerContext.txt"
       ]
     },
-    "System.Collections.Immutable/8.0.0": {
-      "sha512": "AurL6Y5BA1WotzlEvVaIDpqzpIPvYnnldxru8oXJU2yFxFUy3+pNXjXd1ymO+RA0rq0+590Q8gaz2l3Sr7fmqg==",
+    "System.Collections.Immutable/10.0.14": {
+      "sha512": "7kqcjP+kmcr4zaPDi+VjaImd8ESFGGPYbr9wJo5ddRrtX9JQ9p2DJlUBBvdjJmeC0KBZxYi6L5UIKcXlaq/FDw==",
       "type": "package",
-      "path": "system.collections.immutable/8.0.0",
+      "path": "system.collections.immutable/10.0.14",
       "files": [
         ".nupkg.metadata",
         ".signature.p7s",
         "Icon.png",
-        "LICENSE.TXT",
         "PACKAGE.md",
         "THIRD-PARTY-NOTICES.TXT",
         "buildTransitive/net461/System.Collections.Immutable.targets",
         "buildTransitive/net462/_._",
-        "buildTransitive/net6.0/_._",
+        "buildTransitive/net8.0/_._",
         "buildTransitive/netcoreapp2.0/System.Collections.Immutable.targets",
+        "lib/net10.0/System.Collections.Immutable.dll",
+        "lib/net10.0/System.Collections.Immutable.xml",
         "lib/net462/System.Collections.Immutable.dll",
         "lib/net462/System.Collections.Immutable.xml",
-        "lib/net6.0/System.Collections.Immutable.dll",
-        "lib/net6.0/System.Collections.Immutable.xml",
-        "lib/net7.0/System.Collections.Immutable.dll",
-        "lib/net7.0/System.Collections.Immutable.xml",
         "lib/net8.0/System.Collections.Immutable.dll",
         "lib/net8.0/System.Collections.Immutable.xml",
+        "lib/net9.0/System.Collections.Immutable.dll",
+        "lib/net9.0/System.Collections.Immutable.xml",
         "lib/netstandard2.0/System.Collections.Immutable.dll",
         "lib/netstandard2.0/System.Collections.Immutable.xml",
-        "system.collections.immutable.8.0.0.nupkg.sha512",
+        "system.collections.immutable.10.0.14.nupkg.sha512",
         "system.collections.immutable.nuspec",
         "useSharedDesignerContext.txt"
       ]
@@ -5027,7 +5026,7 @@
   "projectFileDependencyGroups": {
     "net8.0": [
       "BCrypt.Net-Next >= 4.2.0",
-      "FirebaseAdmin >= 3.7.0",
+      "FirebaseAdmin >= 3.7.1",
       "Google.Apis.Auth >= 1.78.0",
       "Microsoft.AspNetCore.Authentication.JwtBearer >= 8.0.0",
       "Microsoft.Data.SqlClient >= 7.1.1",
@@ -5040,23 +5039,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\HP\\.nuget\\packages\\": {},
+    "C:\\Users\\dangt\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Users\\HP\\Source\\Repos\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
+      "projectUniqueName": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
       "projectName": "UngDungOnThiAPI",
-      "projectPath": "C:\\Users\\HP\\Source\\Repos\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
-      "packagesPath": "C:\\Users\\HP\\.nuget\\packages\\",
-      "outputPath": "C:\\Users\\HP\\Source\\Repos\\UngDungOnThi_API\\UngDungOnThiAPI\\obj\\",
+      "projectPath": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThi_API\\UngDungOnThiAPI\\UngDungOnThiAPI.csproj",
+      "packagesPath": "C:\\Users\\dangt\\.nuget\\packages\\",
+      "outputPath": "C:\\Users\\dangt\\Downloads\\Study\\HK5\\PTUDDD\\A_UngDungOnThiTong\\UngDungOnThiAPI\\UngDungOnThi_API\\UngDungOnThiAPI\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\HP\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\dangt\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -5095,7 +5094,7 @@
           },
           "FirebaseAdmin": {
             "target": "Package",
-            "version": "[3.7.0, )"
+            "version": "[3.7.1, )"
           },
           "Google.Apis.Auth": {
             "target": "Package",
@@ -5157,7 +5156,7 @@
             "privateAssets": "all"
           }
         },
-        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.313/PortableRuntimeIdentifierGraph.json"
+        "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\9.0.314/PortableRuntimeIdentifierGraph.json"
       }
     }
   }

@@ -7,3 +7,5 @@
 .vs/
 **/bin/
 **/obj/
+
+Firebase/serviceAccountKey.json

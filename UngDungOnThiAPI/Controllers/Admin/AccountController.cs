@@ -21,10 +21,8 @@ namespace UngDungOnThiAPI.Controllers.Admin
             _context = context;
         }
 
-        // ==========================================
         // 1. LẤY DANH SÁCH TÀI KHOẢN
         // GET: api/admin/accounts
-        // ==========================================
         [HttpGet]
         public async Task<IActionResult> GetAccounts(
             [FromQuery] string? roleId,
@@ -90,10 +88,9 @@ namespace UngDungOnThiAPI.Controllers.Admin
             return Ok(accounts);
         }
 
-        // ==========================================
         // 2. LẤY DANH SÁCH TRƯỜNG
         // GET: api/admin/accounts/schools
-        // ==========================================
+      
         [HttpGet("schools")]
         public async Task<IActionResult> GetSchools()
         {

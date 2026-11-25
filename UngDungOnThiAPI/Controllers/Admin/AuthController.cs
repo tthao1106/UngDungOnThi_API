@@ -73,7 +73,7 @@ public class AuthController : ControllerBase
         string uid = firebaseUser.Uid;
 
         var account = await _context.Accounts
-            .Include(a => a.Role)
+            .Include(a => a.Role).Include(a => a.School).Include(a => a.Subject)
             .FirstOrDefaultAsync(a => a.FirebaseUid == uid);
 
         // Liên kết tài khoản cũ bằng email nếu chưa có FirebaseUid
@@ -266,7 +266,9 @@ public class AuthController : ControllerBase
             RoleId = account.RoleId,
             RoleName = account.Role.RoleName,
             SchoolId = account.SchoolId,
-            SubjectId = account.SubjectId
+SchoolName = account.School?.SchoolName,
+SubjectId = account.SubjectId,
+SubjectName = account.Subject?.SubjectName
         };
     }
 }

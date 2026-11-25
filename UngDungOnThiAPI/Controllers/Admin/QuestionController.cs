@@ -20,7 +20,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
         }
         [HttpGet]
         public async Task<IActionResult> GetQuestions(
-            [FromQuery] string? subjectId,
+            [FromQuery] string? subjectId, //Query String trên URL
             [FromQuery] string? topicId,
             [FromQuery] string? difficulty,
             [FromQuery] int? partNumber,
@@ -56,12 +56,12 @@ namespace UngDungOnThiAPI.Controllers.Admin
             {
                 var allowedTypes = new[]
                 {
-        "MULTIPLE_CHOICE",
-        "TRUE_FALSE",
-        "SHORT_ANSWER",
-        "LITERATURE_READING",
-        "LITERATURE_WRITING"
-    };
+                    "MULTIPLE_CHOICE",
+                    "TRUE_FALSE",
+                    "SHORT_ANSWER",
+                    "LITERATURE_READING",
+                    "LITERATURE_WRITING"
+                };
 
                 if (!allowedTypes.Contains(questionType))
                 {

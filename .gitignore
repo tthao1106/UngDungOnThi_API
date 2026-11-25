@@ -9,3 +9,6 @@
 **/obj/
 
 Firebase/serviceAccountKey.json
+**/bin/
+**/obj/
+.vs/

@@ -364,7 +364,9 @@ public class ExamsController : ControllerBase
                 }
             }
         }
-        else if (questionType == "SHORT_ANSWER")
+        else if (questionType == "SHORT_ANSWER" ||
+                 questionType == "LITERATURE_READING" ||
+                 questionType == "LITERATURE_WRITING")
         {
             if (request.AnswerText == null)
             {
@@ -405,7 +407,9 @@ public class ExamsController : ControllerBase
                 : null;
 
         studentAnswer.AnswerText =
-            questionType == "SHORT_ANSWER"
+            questionType == "SHORT_ANSWER" ||
+            questionType == "LITERATURE_READING" ||
+            questionType == "LITERATURE_WRITING"
                 ? request.AnswerText
                 : null;
 
@@ -493,6 +497,9 @@ public class ExamsController : ControllerBase
         int correctItems = 0;
         int unansweredItems = 0;
         int unsupportedQuestions = 0;
+        int manualGradingQuestionCount = 0;
+        int pendingManualGradingCount = 0;
+        int unansweredManualQuestionCount = 0;
 
         var details = new List<object>();
 
@@ -653,13 +660,36 @@ public class ExamsController : ControllerBase
                     explanation = question.Explanation
                 });
             }
+            else if (questionType == "LITERATURE_READING" ||
+                     questionType == "LITERATURE_WRITING")
+            {
+                manualGradingQuestionCount++;
+
+                var answerText = studentAnswer?.AnswerText;
+                bool isAnswered = !string.IsNullOrWhiteSpace(answerText);
+                if (isAnswered)
+                    pendingManualGradingCount++;
+                else
+                    unansweredManualQuestionCount++;
+
+                details.Add(new
+                {
+                    questionId = question.QuestionId,
+                    questionContent = question.QuestionContent,
+                    questionType = question.QuestionType,
+                    questionOrder = examQuestion.QuestionOrder,
+                    studentAnswer = answerText,
+                    isAnswered,
+                    requiresManualGrading = true
+                });
+            }
             else
             {
                 unsupportedQuestions++;
             }
         }
 
-        if (totalItems == 0)
+        if (totalItems == 0 && manualGradingQuestionCount == 0)
         {
             return BadRequest(new
             {
@@ -668,9 +698,9 @@ public class ExamsController : ControllerBase
         }
 
         // Tính điểm theo thang 10
-        double score = Math.Round(
-            correctItems * 10.0 / totalItems,
-            2);
+        double? score = totalItems == 0
+            ? null
+            : Math.Round(correctItems * 10.0 / totalItems, 2);
 
         attempt.Score = score;
         attempt.EndTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
@@ -689,6 +719,10 @@ public class ExamsController : ControllerBase
             wrongItems = totalItems - correctItems - unansweredItems,
             unansweredItems,
             unsupportedQuestions,
+            manualGradingQuestionCount,
+            pendingManualGradingCount,
+            unansweredManualQuestionCount,
+            manualGradingPending = pendingManualGradingCount > 0,
             startTime = attempt.StartTime,
             endTime = attempt.EndTime,
             attemptStatus = attempt.AttemptStatus,

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Reflection.Metadata.Ecma335;
 using System.Security.Claims;
 using UngDungOnThiAPI.DataAccess;
 using UngDungOnThiAPI.DTOs;
@@ -267,6 +268,61 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 });
             }
         }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(string id)
+        {
+            var exam = await _context.Exams.Where(e=>e.ExamId == id && !e.IsDeleted).Select(e=>new
+            {
+                examId = e.ExamId,
+                 examName = e.ExamName,
+                description = e.Description,
+                duration = e.Duration,
+                totalQuestion = e.TotalQuestions,
+                scopeType = e.ScopeType,
+                schoolId = e.SchoolId,
+                accountId = e.AccountId,
+                examType = e.ExamType,
+                createdDate = e.CreatedDate,
+                status = e.Status,
+                subjectId = e.SubjectId,
+                questions = e.ExamQuestions.OrderBy(eq => eq.QuestionOrder).Select(eq=> new
+                {
+                    questionId = eq.Question.QuestionId,
+                    questionOrder = eq.QuestionOrder,
+                    partNumber = eq.PartNumber,
+
+                    questionContent = eq.Question.QuestionContent,
+                    questionType = eq.Question.QuestionType,
+                    difficulty = eq.Question.Difficulty,
+                    explanation = eq.Question.Explanation,
+                    imageSource = eq.Question.ImageSource,
+                    imageAnswer = eq.Question.ImageAnswer,
+
+                    answers = eq.Question.Answers
+                        .OrderBy(a => a.AnswerLetter)
+                        .Select(a => new
+                        {
+                            answerId = a.AnswerId,
+                            answerContent = a.AnswerContent,
+                            answerLetter = a.AnswerLetter,
+                            isCorrect = a.IsCorrect
+                        })
+                        .ToList()
+                }).ToList()
+            }).FirstOrDefaultAsync();
+            if(exam == null)
+            {
+                return NotFound(new
+                {
+                    message = "Không tìm thấy đề thi",
+                    examId = id
+                }
+                );
+            }
+            return Ok(exam);
+        }
+        
     }
 }
 

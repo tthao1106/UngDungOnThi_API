@@ -203,6 +203,8 @@ CREATE TABLE STUDENT_ANSWER
     AttemptID       TEXT NOT NULL,
     QuestionID      TEXT NOT NULL,
     AnswerID        TEXT NULL,
+    AnswerText      TEXT NULL,
+    TrueFalseAnswers TEXT NULL,
     IsCorrect       INTEGER DEFAULT 0 CHECK (IsCorrect IN (0, 1)),
     IsMarked        INTEGER DEFAULT 0 CHECK (IsMarked IN (0, 1)),
     AnsweredAt      TEXT,

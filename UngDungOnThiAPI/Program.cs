@@ -128,6 +128,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 await EnsureNotificationScheduleColumnsAsync(app.Services);
+await EnsureStudentAnswerColumnsAsync(app.Services);
 await EnsureQuestionTypeColumnAsync(app.Services);
 await EnsureExamQuestionPartColumnAsync(app.Services);
 await EnsureQuestionSampleDataAsync(app.Services);
@@ -196,6 +197,52 @@ static async Task EnsureNotificationScheduleColumnsAsync(IServiceProvider servic
             ["RecipientCount"] = "ALTER TABLE NOTIFICATION ADD COLUMN RecipientCount INTEGER NOT NULL DEFAULT 0;",
             ["AudienceRoleNames"] = "ALTER TABLE NOTIFICATION ADD COLUMN AudienceRoleNames TEXT NULL;",
             ["SchoolID"] = "ALTER TABLE NOTIFICATION ADD COLUMN SchoolID TEXT NULL;"
+        };
+        foreach (var (name, statement) in newColumnStatements)
+        {
+            if (!columns.Contains(name))
+            {
+                await context.Database.ExecuteSqlRawAsync(statement);
+            }
+        }
+    }
+    finally
+    {
+        await context.Database.CloseConnectionAsync();
+    }
+}
+
+static async Task EnsureStudentAnswerColumnsAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
+    await context.Database.OpenConnectionAsync();
+    try
+    {
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var connection = context.Database.GetDbConnection();
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "PRAGMA table_info('STUDENT_ANSWER');";
+            await using var reader = await command.ExecuteReaderAsync();
+            while (await reader.ReadAsync())
+            {
+                columns.Add(reader.GetString(1));
+            }
+        }
+
+        if (!columns.Contains("StudentAnswerID"))
+        {
+            throw new InvalidOperationException(
+                "Không tìm thấy bảng STUDENT_ANSWER trong SQLite database.");
+        }
+
+        var newColumnStatements = new Dictionary<string, string>
+        {
+            ["AnswerText"] =
+                "ALTER TABLE STUDENT_ANSWER ADD COLUMN AnswerText TEXT NULL;",
+            ["TrueFalseAnswers"] =
+                "ALTER TABLE STUDENT_ANSWER ADD COLUMN TrueFalseAnswers TEXT NULL;"
         };
         foreach (var (name, statement) in newColumnStatements)
         {

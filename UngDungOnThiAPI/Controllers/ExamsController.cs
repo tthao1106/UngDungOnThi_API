@@ -291,9 +291,106 @@ public class ExamsController : ControllerBase
             });
         }
 
+        var saveError = await UpsertAnswerAsync(id, request.AttemptId, request);
+        if (saveError != null)
+            return saveError;
+
+        var studentAnswerId = _context.StudentAnswers.Local
+            .First(a =>
+                a.AttemptId == request.AttemptId &&
+                a.QuestionId == request.QuestionId)
+            .StudentAnswerId;
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Lưu đáp án thành công.",
+            attemptId = request.AttemptId,
+            questionId = request.QuestionId,
+            studentAnswerId
+        });
+    }
+
+    [HttpPost("{id}/answers/batch")]
+    public async Task<IActionResult> SaveAnswers(
+        string id,
+        [FromBody] SaveExamAnswersRequest request)
+    {
+        var accountId = GetAccountId();
+
+        var validation = ValidateAccount(accountId);
+        if (validation != null)
+            return validation;
+
+        if (request == null ||
+            string.IsNullOrWhiteSpace(request.AttemptId) ||
+            request.Answers == null)
+        {
+            return BadRequest(new
+            {
+                message = "Thiếu AttemptId hoặc danh sách đáp án."
+            });
+        }
+
+        var attempt = await _context.Attempts
+            .FirstOrDefaultAsync(a =>
+                a.AttemptId == request.AttemptId &&
+                a.AccountId == accountId &&
+                a.ExamId == id);
+
+        if (attempt == null)
+        {
+            return NotFound(new
+            {
+                message = "Không tìm thấy lượt làm bài."
+            });
+        }
+
+        if (attempt.AttemptStatus != "IN_PROGRESS")
+        {
+            return BadRequest(new
+            {
+                message = "Lượt làm bài đã kết thúc, không thể sửa đáp án."
+            });
+        }
+
+        foreach (var answer in request.Answers)
+        {
+            var saveError = await UpsertAnswerAsync(
+                id,
+                request.AttemptId,
+                answer);
+            if (saveError != null)
+                return saveError;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Lưu đáp án thành công.",
+            attemptId = request.AttemptId,
+            savedCount = request.Answers.Count
+        });
+    }
+
+    private async Task<IActionResult?> UpsertAnswerAsync(
+        string examId,
+        string attemptId,
+        SaveExamAnswerRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.QuestionId))
+        {
+            return BadRequest(new
+            {
+                message = "Thiếu QuestionId."
+            });
+        }
+
         var examQuestion = await _context.ExamQuestions
             .AnyAsync(eq =>
-                eq.ExamId == id &&
+                eq.ExamId == examId &&
                 eq.QuestionId == request.QuestionId);
 
         if (!examQuestion)
@@ -384,9 +481,14 @@ public class ExamsController : ControllerBase
             });
         }
 
-        var studentAnswer = await _context.StudentAnswers
+        var studentAnswer = _context.StudentAnswers.Local
+            .FirstOrDefault(a =>
+                a.AttemptId == attemptId &&
+                a.QuestionId == request.QuestionId);
+
+        studentAnswer ??= await _context.StudentAnswers
             .FirstOrDefaultAsync(a =>
-                a.AttemptId == request.AttemptId &&
+                a.AttemptId == attemptId &&
                 a.QuestionId == request.QuestionId);
 
         if (studentAnswer == null)
@@ -394,7 +496,7 @@ public class ExamsController : ControllerBase
             studentAnswer = new StudentAnswer
             {
                 StudentAnswerId = $"SA_{Guid.NewGuid():N}",
-                AttemptId = request.AttemptId,
+                AttemptId = attemptId,
                 QuestionId = request.QuestionId
             };
 
@@ -425,15 +527,7 @@ public class ExamsController : ControllerBase
         studentAnswer.AnsweredAt =
             DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
 
-        await _context.SaveChangesAsync();
-
-        return Ok(new
-        {
-            message = "Lưu đáp án thành công.",
-            attemptId = request.AttemptId,
-            questionId = request.QuestionId,
-            studentAnswerId = studentAnswer.StudentAnswerId
-        });
+        return null;
     }
 
     // =========================================================
@@ -785,6 +879,13 @@ public class SaveExamAnswerRequest
     public Dictionary<string, bool>? TrueFalseAnswers { get; set; }
 
     public bool IsMarked { get; set; }
+}
+
+public class SaveExamAnswersRequest
+{
+    public string AttemptId { get; set; } = "";
+
+    public List<SaveExamAnswerRequest>? Answers { get; set; } = new();
 }
 
 // =============================================================

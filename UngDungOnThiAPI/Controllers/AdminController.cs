@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UngDungOnThiAPI.DataAccess;
 using UngDungOnThiAPI.Models.Entities;
+using UngDungOnThiAPI.Services;
 
 namespace UngDungOnThiAPI.Controllers;
 
@@ -16,6 +17,7 @@ namespace UngDungOnThiAPI.Controllers;
 public sealed class AdminController : ControllerBase
 {
     private const long MaximumMaterialSizeBytes = 25 * 1024 * 1024;
+    private const long MaximumAvatarSizeBytes = 5 * 1024 * 1024;
     private static readonly HashSet<string> AllowedMaterialExtensions =
         new(StringComparer.OrdinalIgnoreCase)
         {
@@ -25,11 +27,16 @@ public sealed class AdminController : ControllerBase
 
     private readonly StudyAppContext _context;
     private readonly IWebHostEnvironment _environment;
+    private readonly NotificationPushService _notificationPushService;
 
-    public AdminController(StudyAppContext context, IWebHostEnvironment environment)
+    public AdminController(
+        StudyAppContext context,
+        IWebHostEnvironment environment,
+        NotificationPushService notificationPushService)
     {
         _context = context;
         _environment = environment;
+        _notificationPushService = notificationPushService;
     }
 
     [HttpGet("subjects")]
@@ -576,6 +583,92 @@ public sealed class AdminController : ControllerBase
         return Ok(new { FilePath = $"/uploads/materials/{fileName}" });
     }
 
+    [HttpPost("profile/avatar")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(MaximumAvatarSizeBytes + 128 * 1024)]
+    public async Task<IActionResult> UploadProfileAvatar(IFormFile? file)
+    {
+        if (file is null || file.Length == 0)
+        {
+            return BadRequest(new { message = "Vui lòng chọn ảnh đại diện." });
+        }
+        if (file.Length > MaximumAvatarSizeBytes)
+        {
+            return BadRequest(new { message = "Ảnh đại diện không được vượt quá 5 MB." });
+        }
+
+        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+        await using var memoryStream = new MemoryStream();
+        await file.CopyToAsync(memoryStream, HttpContext.RequestAborted);
+        var imageBytes = memoryStream.ToArray();
+        if (!HasSupportedAvatarSignature(extension, imageBytes))
+        {
+            return BadRequest(
+                new { message = "Chỉ hỗ trợ ảnh JPEG, PNG hoặc WebP hợp lệ." });
+        }
+
+        var account = await _context.Accounts
+            .FirstOrDefaultAsync(
+                item => item.AccountId == CurrentAccountId(),
+                HttpContext.RequestAborted);
+        if (account is null)
+        {
+            return NotFound();
+        }
+
+        var fileName = $"{Guid.NewGuid():N}{extension}";
+        var uploadDirectory = Path.Combine(
+            _environment.ContentRootPath,
+            "wwwroot",
+            "uploads",
+            "avatars");
+        Directory.CreateDirectory(uploadDirectory);
+        var destination = Path.Combine(uploadDirectory, fileName);
+        await System.IO.File.WriteAllBytesAsync(
+            destination,
+            imageBytes,
+            HttpContext.RequestAborted);
+
+        account.Avatar = $"/uploads/avatars/{fileName}";
+        try
+        {
+            await _context.SaveChangesAsync(HttpContext.RequestAborted);
+        }
+        catch
+        {
+            System.IO.File.Delete(destination);
+            throw;
+        }
+
+        return Ok(new { account.Avatar });
+    }
+
+    private static bool HasSupportedAvatarSignature(
+        string extension,
+        byte[] imageBytes)
+    {
+        return extension switch
+        {
+            ".jpg" or ".jpeg" => imageBytes.Length >= 3
+                && imageBytes[0] == 0xFF
+                && imageBytes[1] == 0xD8
+                && imageBytes[2] == 0xFF,
+            ".png" => imageBytes.Length >= 8
+                && imageBytes.AsSpan(0, 8).SequenceEqual(
+                    new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A }),
+            ".webp" => imageBytes.Length >= 12
+                && imageBytes[0] == (byte)'R'
+                && imageBytes[1] == (byte)'I'
+                && imageBytes[2] == (byte)'F'
+                && imageBytes[3] == (byte)'F'
+                && imageBytes[8] == (byte)'W'
+                && imageBytes[9] == (byte)'E'
+                && imageBytes[10] == (byte)'B'
+                && imageBytes[11] == (byte)'P',
+            _ => false
+        };
+    }
+
     [HttpPost("materials")]
     public async Task<IActionResult> CreateMaterial(MaterialInput input)
     {
@@ -664,8 +757,11 @@ public sealed class AdminController : ControllerBase
                 n.NotificationType,
                 n.CreatedDate,
                 n.SentDate,
-                IsScheduled = !n.IsSent,
+                IsScheduled = !n.IsSent && n.SentDate != null,
+                IsDraft = !n.IsSent && n.SentDate == null,
                 CreatedBy = n.CreatedByNavigation.FullName,
+                n.SchoolId,
+                n.AudienceRoleNames,
                 RecipientCount = n.IsSent
                     ? n.UserNotifications.Count
                     : n.RecipientCount
@@ -717,10 +813,23 @@ public sealed class AdminController : ControllerBase
                 notification.Title,
                 notification.Content,
                 notification.NotificationType,
-                notification.CreatedDate,
-                notification.SentDate,
+                CreatedDate = DateTime.SpecifyKind(
+                    notification.CreatedDate,
+                    DateTimeKind.Utc),
+                SentDate = notification.SentDate.HasValue
+                    ? DateTime.SpecifyKind(
+                        notification.SentDate.Value,
+                        DateTimeKind.Utc)
+                    : (DateTime?)null,
                 notification.IsScheduled,
+                notification.IsDraft,
                 notification.CreatedBy,
+                SchoolIds = notification.SchoolId?.Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                RoleNames = notification.AudienceRoleNames?.Split(
+                    ',',
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
                 notification.RecipientCount,
                 ReadCount = perRole.Sum(role => role.ReadCount),
                 RoleReadRates = perRole
@@ -729,7 +838,59 @@ public sealed class AdminController : ControllerBase
     }
 
     [HttpPost("notifications")]
-    public async Task<IActionResult> CreateNotification(NotificationInput input)
+    public Task<IActionResult> CreateNotification(NotificationInput input) =>
+        SaveNotification(input);
+
+    [HttpPost("notifications/drafts")]
+    public Task<IActionResult> CreateNotificationDraft(NotificationInput input) =>
+        SaveNotification(input, saveAsDraft: true);
+
+    [HttpPut("notifications/{notificationId}")]
+    public async Task<IActionResult> UpdateNotification(
+        string notificationId,
+        NotificationInput input)
+    {
+        var notification = await _context.Notifications
+            .FirstOrDefaultAsync(item => item.NotificationId == notificationId);
+        if (notification is null)
+        {
+            return NotFound();
+        }
+        var recipientIds = new List<string>();
+        if (notification.IsSent)
+        {
+            return Conflict(new { message = "Thông báo đã gửi không thể chỉnh sửa." });
+        }
+
+        return await SaveNotification(input, notification, input.IsDraft);
+    }
+
+    [HttpDelete("notifications/{notificationId}")]
+    public async Task<IActionResult> DeleteUnsentNotification(string notificationId)
+    {
+        var notification = await _context.Notifications
+            .Include(item => item.UserNotifications)
+            .FirstOrDefaultAsync(item => item.NotificationId == notificationId);
+        if (notification is null)
+        {
+            return NotFound();
+        }
+        if (notification.IsSent)
+        {
+            return Conflict(new { message = "Thông báo đã gửi không thể xóa." });
+        }
+
+        _context.UserNotifications.RemoveRange(notification.UserNotifications);
+        _context.Notifications.Remove(notification);
+        AddLog("Xóa thông báo chưa gửi", "NOTIFICATION");
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    private async Task<IActionResult> SaveNotification(
+        NotificationInput input,
+        Notification? existing = null,
+        bool saveAsDraft = false)
     {
         if (!ModelState.IsValid)
         {
@@ -783,8 +944,9 @@ public sealed class AdminController : ControllerBase
             }
         }
 
+        var isDraft = saveAsDraft || input.IsDraft;
         var now = DateTime.UtcNow;
-        var scheduledAt = input.ScheduledAt?.ToUniversalTime();
+        var scheduledAt = isDraft ? null : input.ScheduledAt?.ToUniversalTime();
         if (scheduledAt.HasValue && scheduledAt.Value <= now)
         {
             return BadRequest(new { message = "Thời gian gửi phải ở trong tương lai." });
@@ -806,29 +968,44 @@ public sealed class AdminController : ControllerBase
                 account => roleNames.Contains(account.Role.RoleName));
         }
 
-        var recipientCount = await recipients.CountAsync();
-        var accountId = CurrentAccountId();
-        var notification = new Notification
+        var recipientCount = isDraft ? 0 : await recipients.CountAsync();
+        var notification = existing ?? new Notification
         {
             NotificationId = NewId("NOT"),
-            Title = input.Title.Trim(),
-            Content = input.Content.Trim(),
-            NotificationType = string.IsNullOrWhiteSpace(input.NotificationType)
-                ? "OTHER"
-                : input.NotificationType.Trim(),
             CreatedDate = now,
-            SentDate = scheduledAt ?? now,
-            IsSent = !scheduledAt.HasValue,
-            RecipientCount = recipientCount,
-            AudienceRoleNames = roleNames is null ? null : string.Join(",", roleNames),
-            SchoolId = schoolIds is { Count: > 0 }
-                ? string.Join(",", schoolIds)
-                : input.SchoolId,
-            CreatedBy = accountId
+            CreatedBy = CurrentAccountId()
         };
-        if (!scheduledAt.HasValue)
+        notification.Title = input.Title.Trim();
+        notification.Content = input.Content.Trim();
+        notification.NotificationType = string.IsNullOrWhiteSpace(input.NotificationType)
+            ? "OTHER"
+            : input.NotificationType.Trim();
+        notification.SentDate = isDraft ? null : scheduledAt ?? now;
+        notification.IsSent = !isDraft && !scheduledAt.HasValue;
+        notification.RecipientCount = recipientCount;
+        notification.AudienceRoleNames =
+            roleNames is null ? null : string.Join(",", roleNames);
+        notification.SchoolId = schoolIds is { Count: > 0 }
+            ? string.Join(",", schoolIds)
+            : input.SchoolId;
+        var recipientIds = new List<string>();
+
+        if (existing is null)
         {
-            var recipientIds = await recipients
+            _context.Notifications.Add(notification);
+        }
+
+        if (notification.IsSent)
+        {
+            if (existing is not null)
+            {
+                var previousRecipients = await _context.UserNotifications
+                    .Where(item => item.NotificationId == notification.NotificationId)
+                    .ToListAsync();
+                _context.UserNotifications.RemoveRange(previousRecipients);
+            }
+
+            recipientIds = await recipients
                 .Select(recipient => recipient.AccountId)
                 .ToListAsync();
             foreach (var recipientId in recipientIds)
@@ -843,14 +1020,25 @@ public sealed class AdminController : ControllerBase
             }
         }
 
-        _context.Notifications.Add(notification);
-        AddLog("Gửi thông báo", "NOTIFICATION");
+        AddLog(
+            isDraft ? "Lưu nháp thông báo" : notification.IsSent ? "Gửi thông báo" : "Lên lịch thông báo",
+            "NOTIFICATION");
         await _context.SaveChangesAsync();
+        if (notification.IsSent)
+        {
+            await _notificationPushService.SendToAccountsAsync(
+                recipientIds,
+                notification.NotificationId,
+                notification.Title,
+                notification.Content);
+        }
+
         return Ok(new
         {
             notification.NotificationId,
             RecipientCount = notification.RecipientCount,
-            IsScheduled = !notification.IsSent,
+            IsScheduled = !notification.IsSent && notification.SentDate != null,
+            IsDraft = !notification.IsSent && notification.SentDate == null,
             notification.SentDate
         });
     }
@@ -1249,6 +1437,7 @@ public sealed class NotificationInput
     public List<string>? SchoolIds { get; set; }
     public List<string>? RoleNames { get; set; }
     public DateTime? ScheduledAt { get; set; }
+    public bool IsDraft { get; set; }
 }
 
 public sealed class ProfileInput

@@ -52,6 +52,8 @@ string dbPath = Path.Combine(
 builder.Services.AddDbContext<StudyAppContext>(options =>
     options.UseSqlite($"Data Source={dbPath}")
 );
+builder.Services.AddScoped<NotificationPushService>();
+builder.Services.AddHostedService<NotificationScheduler>();
 
 // Đăng ký Controllers và Swagger
 builder.Services.AddControllers();

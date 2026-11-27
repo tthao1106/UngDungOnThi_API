@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
+using UngDungOnThiAPI.Models.Entities;
 
 namespace UngDungOnThiAPI.Models;
 
@@ -25,4 +26,5 @@ public partial class StudyAppContext : DbContext
     }
 
     partial void OnModelCreatingPartial(ModelBuilder modelBuilder);
+    public DbSet<AssignmentSubmission> AssignmentSubmissions { get; set; }
 }

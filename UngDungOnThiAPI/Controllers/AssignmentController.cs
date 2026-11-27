@@ -28,7 +28,7 @@ public class AssignmentController : ControllerBase
     {
         public double Score { get; set; }
         public string? Comment { get; set; }
-        public bool ReturnResult { get; set; }   
+        public bool ReturnResult { get; set; } 
     }
 
     public sealed class SubmitBody
@@ -78,7 +78,7 @@ public class AssignmentController : ControllerBase
         _db.Assignments.FirstOrDefaultAsync(a => a.AssignmentId == id && a.TeacherId == me.AccountId
                                                  && a.SchoolId == me.SchoolId && a.SubjectId == me.SubjectId);
 
-    
+
     [HttpGet]
     [Authorize(Roles = "R02")]
     public async Task<IActionResult> List()
@@ -177,6 +177,7 @@ public class AssignmentController : ControllerBase
         return NoContent();
     }
 
+
     [HttpGet("{id}/results")]
     [Authorize(Roles = "R02")]
     public async Task<IActionResult> Results(string id)
@@ -232,6 +233,7 @@ public class AssignmentController : ControllerBase
             students = rows
         });
     }
+
 
     [HttpGet("grading")]
     [Authorize(Roles = "R02")]
@@ -295,7 +297,7 @@ public class AssignmentController : ControllerBase
         return NoContent();
     }
 
-    
+
     [HttpPost("{id}/submit")]
     [Authorize(Roles = "R01")]
     public async Task<IActionResult> Submit(string id, [FromBody] SubmitBody body)

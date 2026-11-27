@@ -3,6 +3,7 @@ using System.Security.Claims;
 
 namespace UngDungOnThiAPI.Controllers;
 
+
 public sealed record StaffIdentity(string AccountId, string RoleId, string? SchoolId, string? SubjectId, string FullName)
 {
     public bool IsTeacher => RoleId == "R02";

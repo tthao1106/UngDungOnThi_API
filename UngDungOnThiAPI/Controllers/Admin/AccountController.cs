@@ -1,6 +1,4 @@
 
-using FirebaseAdmin.Auth;
-using FirebaseAdmin.Messaging;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,8 +21,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
             _context = context;
         }
 
-        // LẤY DANH SÁCH TÀI KHOẢN
-        // GET: api/admin/accounts
+  
         [HttpGet]
         public async Task<IActionResult> GetAccounts(
             [FromQuery] string? roleId,
@@ -90,14 +87,14 @@ namespace UngDungOnThiAPI.Controllers.Admin
             return Ok(accounts);
         }
 
-        // LẤY DANH SÁCH TRƯỜNG
-        // GET: api/admin/accounts/schools
-      
+
+
         [HttpGet("schools")]
-        public async Task<IActionResult> GetSchools()
+        public async Task<IActionResult> GetSchools([FromQuery] string? includeSchoolId = null)
         {
             var schools = await _context.Schools
-                .AsNoTracking().Where(s=>s.Status==1)
+                .AsNoTracking()
+                .Where(s => s.Status == 1 || s.SchoolId == includeSchoolId)
                 .OrderBy(s => s.SchoolName)
                 .Select(s => new
                 {
@@ -109,9 +106,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
             return Ok(schools);
         }
 
-        // LẤY DANH SÁCH MÔN HỌC
-        // GET: api/admin/accounts/subjects
-
+  
         [HttpGet("subjects")]
         public async Task<IActionResult> GetSubjects()
         {
@@ -128,9 +123,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
             return Ok(subjects);
         }
 
-        // TẠO TÀI KHOẢN
-        // POST: api/admin/accounts
-        
+      
         [HttpPost]
         public async Task<IActionResult> CreateAccount(
             [FromBody] CreateAccountRequest request)
@@ -195,35 +188,24 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 });
             }
 
-            // Kiểm tra thông tin trường
             if (roleId == "R01" ||
                 roleId == "R02" ||
                 roleId == "R03")
             {
-
                 if (schoolId == null)
                     return BadRequest(new
                     {
                         message = "Vui lòng chọn trường."
                     });
 
-                var school = await _context.Schools.FirstOrDefaultAsync(s=>s.SchoolId == schoolId);
-                
-                
-                if (school == null)
+                bool schoolExists = await _context.Schools
+                    .AnyAsync(s => s.SchoolId == schoolId);
+
+                if (!schoolExists)
                     return BadRequest(new
                     {
                         message = "Trường được chọn không tồn tại."
                     });
-
-                if(school.Status !=1)
-                {
-                   return BadRequest(new
-                    {
-                        message = "Trường đang bị tạm khoá, không thể tạo tài khoản."
-                    });
-                    
-                }
             }
 
             // Kiểm tra môn học
@@ -249,11 +231,11 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 subjectId = null;
             }
 
-            // Admin không thuộc trường nào
+
             if (roleId == "R04")
                 schoolId = null;
 
-            // Kiểm tra email trùng
+
             bool emailExists = await _context.Accounts
                 .AnyAsync(a => a.Email.ToLower() == email);
 
@@ -263,7 +245,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                     message = "Email đã được sử dụng."
                 });
 
-            // Kiểm tra vai trò tồn tại
+
             var role = await _context.Roles
                 .FirstOrDefaultAsync(r => r.RoleId == roleId);
 
@@ -273,7 +255,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                     message = "Không tìm thấy vai trò trong hệ thống."
                 });
 
-            // Sinh AccountId theo định dạng AC001, AC002...
+
             var existingIds = await _context.Accounts
                 .Select(a => a.AccountId)
                 .ToListAsync();
@@ -286,63 +268,44 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 .Select(id => int.Parse(id.Substring(2)))
                 .DefaultIfEmpty(0)
                 .Max();
-            
-            var newUser = new UserRecordArgs
-            {
-                Email = request.Email,
-                Password = request.Password,
-                DisplayName = request.FullName
-            };
-            var firebaseUser = await FirebaseAuth.DefaultInstance.CreateUserAsync(newUser);
+
+
             string newAccountId = $"AC{(maxNumber + 1):D3}";
 
-            try 
-            {
-                var newAccount = new Account
-                {
-                    AccountId = newAccountId,
-                    FirebaseUid = firebaseUser.Uid,
-                    FullName = fullName,
-                    Email = email,
-                    Password = null,
-                    Avatar = null,
-                    RoleId = roleId,
-                    SchoolId = schoolId,
-                    SubjectId = subjectId,
-                    AppointmentDate = null,
-                    Status = 1,
-                    CreatedDate = DateTime.UtcNow
-                    
-                };
-                _context.Accounts.Add(newAccount);
-                await _context.SaveChangesAsync();
 
-                return StatusCode(201, new
-                {
-                    message = "Tạo tài khoản thành công!",
-                    accountId = newAccount.AccountId,
-                    fullName = newAccount.FullName,
-                    email = newAccount.Email,
-                    roleId = newAccount.RoleId,
-                    roleName = role.RoleName,
-                    schoolId = newAccount.SchoolId,
-                    subjectId = newAccount.SubjectId
-                });
-            }
-            catch
+            var newAccount = new Account
             {
-                 await FirebaseAuth.DefaultInstance.DeleteUserAsync(firebaseUser.Uid);
-                 return StatusCode(500, new
-                 {
-                     message = "Lưu tài khoản không thành công"
-                 });
-            }
-            
+                AccountId = newAccountId,
+                FullName = fullName,
+                Email = email,
+                Password = BCrypt.Net.BCrypt.HashPassword(password),
+                Avatar = null,
+                RoleId = roleId,
+                SchoolId = schoolId,
+                SubjectId = subjectId,
+                AppointmentDate = null,
+                Status = 1,
+                CreatedDate = DateTime.UtcNow
+            };
+
+            _context.Accounts.Add(newAccount);
+            await _context.SaveChangesAsync();
+
+            return StatusCode(201, new
+            {
+                message = "Tạo tài khoản thành công!",
+                accountId = newAccount.AccountId,
+                fullName = newAccount.FullName,
+                email = newAccount.Email,
+                roleId = newAccount.RoleId,
+                roleName = role.RoleName,
+                schoolId = newAccount.SchoolId,
+                subjectId = newAccount.SubjectId
+            });
         }
 
-       
-        // KHÓA / MỞ KHÓA TÀI KHOẢN
-        // PUT: api/admin/accounts/{accountId}/status
+
+
         [HttpPut("{accountId}/status")]
         public async Task<IActionResult> UpdateAccountStatus(
             string accountId,
@@ -383,7 +346,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
         }
     }
 
-    // REQUEST KHÓA / MỞ KHÓA
+
     public class UpdateAccountStatusRequest
     {
         public int Status { get; set; }

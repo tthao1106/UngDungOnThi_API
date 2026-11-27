@@ -14,7 +14,7 @@ public class Assignment
     public string SchoolId { get; set; } = null!;
     public string SubjectId { get; set; } = null!;
     public DateTime StartTime { get; set; }   
-    public DateTime DueTime { get; set; }    
+    public DateTime DueTime { get; set; }     
     public string? Note { get; set; }
     public DateTime CreatedDate { get; set; }
     public string Status { get; set; } = "ACTIVE";

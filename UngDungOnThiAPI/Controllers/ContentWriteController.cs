@@ -274,7 +274,7 @@ public class ContentWriteController : ControllerBase
         return NoContent();
     }
 
-    
+
     private async Task<string?> CheckExamQuestionsAsync(ExamBody body, StaffIdentity me)
     {
         if (string.IsNullOrWhiteSpace(body.Name)) return "Tên đề không được để trống.";

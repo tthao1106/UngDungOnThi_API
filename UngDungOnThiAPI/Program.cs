@@ -133,6 +133,9 @@ await EnsureNotificationScheduleColumnsAsync(app.Services);
 await EnsureStudentAnswerColumnsAsync(app.Services);
 await EnsureQuestionTypeColumnAsync(app.Services);
 await EnsureExamQuestionPartColumnAsync(app.Services);
+await EnsureApprovalColumnsAsync(app.Services);
+await EnsureSchoolStaffAccountsAsync(app.Services);
+await EnsureAssignmentTablesAsync(app.Services);
 await EnsureQuestionSampleDataAsync(app.Services);
 await EnsureThptqg2025SampleExamsAsync(app.Services);
 
@@ -373,6 +376,201 @@ static async Task EnsureExamQuestionPartColumnAsync(IServiceProvider services)
     {
         await context.Database.CloseConnectionAsync();
     }
+}
+
+// Thêm cột trạng thái duyệt cho QUESTION và EXAM (chạy 1 lần, các dòng cũ mặc định là APPROVED)
+static async Task EnsureApprovalColumnsAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
+    await context.Database.OpenConnectionAsync();
+    try
+    {
+        var wanted = new (string Table, string Column, string Ddl)[]
+        {
+            ("QUESTION", "ApprovalStatus", "ALTER TABLE QUESTION ADD COLUMN ApprovalStatus TEXT NOT NULL DEFAULT 'APPROVED';"),
+            ("QUESTION", "RejectReason",   "ALTER TABLE QUESTION ADD COLUMN RejectReason TEXT NULL;"),
+            ("QUESTION", "CreatedDate",    "ALTER TABLE QUESTION ADD COLUMN CreatedDate TEXT NULL;"),
+            ("EXAM",     "ApprovalStatus", "ALTER TABLE EXAM ADD COLUMN ApprovalStatus TEXT NOT NULL DEFAULT 'APPROVED';"),
+            ("EXAM",     "RejectReason",   "ALTER TABLE EXAM ADD COLUMN RejectReason TEXT NULL;"),
+        };
+
+        foreach (var table in wanted.Select(w => w.Table).Distinct())
+        {
+            var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var connection = context.Database.GetDbConnection();
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = $"PRAGMA table_info('{table}');";
+                await using var reader = await command.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    columns.Add(reader.GetString(1));
+                }
+            }
+
+            foreach (var item in wanted.Where(w => w.Table == table && !columns.Contains(w.Column)))
+            {
+                await context.Database.ExecuteSqlRawAsync(item.Ddl);
+            }
+        }
+    }
+    finally
+    {
+        await context.Database.CloseConnectionAsync();
+    }
+}
+
+// Tạo bảng ASSIGNMENT (giao bài) + ASSIGNMENT_SUBMISSION (bài nộp/chấm điểm) nếu chưa có,
+// rồi thêm dữ liệu mẫu "đã giao trước" khi bảng còn trống.
+static async Task EnsureAssignmentTablesAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
+
+    await context.Database.ExecuteSqlRawAsync(@"
+        CREATE TABLE IF NOT EXISTS ASSIGNMENT (
+            AssignmentId TEXT NOT NULL PRIMARY KEY,
+            Title TEXT NOT NULL,
+            ExamId TEXT NOT NULL REFERENCES EXAM(ExamID),
+            ClassName TEXT NOT NULL,
+            TeacherId TEXT NOT NULL REFERENCES ACCOUNT(AccountID),
+            SchoolId TEXT NOT NULL,
+            SubjectId TEXT NOT NULL,
+            StartTime TEXT NOT NULL,
+            DueTime TEXT NOT NULL,
+            Note TEXT NULL,
+            CreatedDate TEXT NOT NULL,
+            Status TEXT NOT NULL DEFAULT 'ACTIVE'
+        );");
+    await context.Database.ExecuteSqlRawAsync(@"
+        CREATE TABLE IF NOT EXISTS ASSIGNMENT_SUBMISSION (
+            SubmissionId TEXT NOT NULL PRIMARY KEY,
+            AssignmentId TEXT NOT NULL REFERENCES ASSIGNMENT(AssignmentId),
+            StudentId TEXT NOT NULL REFERENCES ACCOUNT(AccountID),
+            Content TEXT NOT NULL,
+            SubmittedDate TEXT NOT NULL,
+            Score REAL NULL,
+            Comment TEXT NULL,
+            Status TEXT NOT NULL DEFAULT 'SUBMITTED',
+            GradedDate TEXT NULL,
+            UNIQUE (AssignmentId, StudentId)
+        );");
+
+    if (await context.Assignments.AnyAsync()) return;
+
+    var now = DateTime.UtcNow;
+    var students = await context.Accounts
+        .Where(a => a.RoleId == "R01" && a.SchoolId == "SC01" && a.Status == 1)
+        .OrderBy(a => a.AccountId).Select(a => a.AccountId).ToListAsync();
+
+    // (giáo viên, tên đề, lớp, bắt đầu, hạn nộp)
+    var seeds = new (string Teacher, string Exam, string Class, DateTime Start, DateTime Due)[]
+    {
+        ("AC002", "Math_1",          "12A1", now.AddDays(-12), now.AddDays(-5)),
+        ("AC002", "Math_2",          "12A2", now.AddDays(-1),  now.AddDays(6)),
+        ("AC002", "Math_3",          "12A3", now.AddDays(3),   now.AddDays(10)),
+        ("AC201", "Eng_1",           "12A1", now.AddDays(-9),  now.AddDays(-2)),
+        ("AC201", "Eng_2",           "12A2", now.AddDays(-1),  now.AddDays(5)),
+        ("AC202", "MET_Lit_OE_2020", "12A1", now.AddDays(-10), now.AddDays(-3)),
+        ("AC202", "MET_Lit_IE_2023", "12A2", now.AddDays(-1),  now.AddDays(6)),
+    };
+
+    var created = new List<Assignment>();
+    foreach (var s in seeds)
+    {
+        var teacher = await context.Accounts.FirstOrDefaultAsync(a => a.AccountId == s.Teacher);
+        var exam = await context.Exams.FirstOrDefaultAsync(e => e.ExamName == s.Exam && !e.IsDeleted);
+        if (teacher == null || exam == null || teacher.SchoolId == null || teacher.SubjectId == null) continue;
+        var a = new Assignment
+        {
+            AssignmentId = "ASG" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(),
+            Title = exam.ExamName,
+            ExamId = exam.ExamId,
+            ClassName = s.Class,
+            TeacherId = teacher.AccountId,
+            SchoolId = teacher.SchoolId,
+            SubjectId = teacher.SubjectId,
+            StartTime = s.Start,
+            DueTime = s.Due,
+            Note = "Làm bài nghiêm túc, không dùng tài liệu.",
+            CreatedDate = s.Start.AddDays(-1),
+            Status = "ACTIVE"
+        };
+        created.Add(a);
+        context.Assignments.Add(a);
+    }
+
+    // Bài nộp mẫu cho 2 bài giao môn Ngữ văn
+    var essays = new[]
+    {
+        "Trong cuộc sống hiện đại, lòng biết ơn là một giá trị giúp con người gần nhau hơn. Biết ơn không chỉ là lời cảm ơn mà còn là hành động ghi nhớ và đền đáp những điều tốt đẹp mình nhận được từ gia đình, thầy cô và xã hội.\n\nTrước hết, lòng biết ơn tạo nên sự gắn kết giữa người với người. Khi ta biết trân trọng công lao của người khác, các mối quan hệ trở nên bền chặt và ấm áp hơn.",
+        "Tuổi trẻ là quãng đời đẹp nhất, nhưng cũng là lúc ta phải đưa ra nhiều lựa chọn quan trọng. Theo tôi, điều cần thiết nhất là dám thử, dám sai và dám đứng dậy sau mỗi thất bại.\n\nNgười trẻ có sức khoẻ, có thời gian và có nhiều cơ hội để học hỏi. Nếu chỉ chờ đến khi chắc chắn mới hành động, ta sẽ bỏ lỡ rất nhiều điều.",
+        "Đọc truyện ngắn, em ấn tượng với hình ảnh người mẹ tảo tần nhưng luôn dành tình thương cho con. Chi tiết người mẹ nhường phần cơm cho con khiến em xúc động. Qua đó, nhà văn muốn nhắn nhủ mỗi chúng ta hãy biết yêu thương cha mẹ khi còn có thể.",
+    };
+    var litAssignments = created.Where(a => a.SubjectId == "SUB_LIT").OrderBy(a => a.StartTime).ToList();
+    for (var i = 0; i < Math.Min(students.Count, essays.Length) && litAssignments.Count > 0; i++)
+    {
+        var target = i < 2 ? litAssignments[0] : litAssignments[^1];
+        var returned = i == 0;
+        var draft = i == 1;
+        context.AssignmentSubmissions.Add(new AssignmentSubmission
+        {
+            SubmissionId = "SUB" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(),
+            AssignmentId = target.AssignmentId,
+            StudentId = students[i],
+            Content = essays[i].Replace("\\n", "\n"),
+            SubmittedDate = target.StartTime.AddHours(20 + i),
+            Score = returned ? 8.0 : draft ? 7.5 : null,
+            Comment = returned ? "Bố cục rõ ràng, lập luận chặt chẽ." : draft ? "Cần thêm dẫn chứng thực tế." : null,
+            Status = returned ? "RETURNED" : draft ? "DRAFT" : "SUBMITTED",
+            GradedDate = returned ? target.StartTime.AddDays(6) : null
+        });
+    }
+
+    await context.SaveChangesAsync();
+}
+
+// Tài khoản Giáo viên / Trưởng bộ môn mẫu của trường SC01 để demo (mật khẩu 123456)
+static async Task EnsureSchoolStaffAccountsAsync(IServiceProvider services)
+{
+    using var scope = services.CreateScope();
+    var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
+
+    if (!await context.Schools.AnyAsync(s => s.SchoolId == "SC01")) return;
+
+    var staff = new (string Id, string Email, string Name, string Role, string Subject)[]
+    {
+        ("AC201", "gv.anh.sc01@studyapp.vn",   "Phạm Thu Hà",       "R02", "SUB_ENG"),
+        ("AC202", "gv.van.sc01@studyapp.vn",   "Đỗ Minh Châu",      "R02", "SUB_LIT"),
+        ("AC203", "tbm.toan.sc01@studyapp.vn", "Nguyễn Văn Hùng",   "R03", "SUB_MATH"),
+        ("AC204", "tbm.anh.sc01@studyapp.vn",  "Lê Thị Mai",        "R03", "SUB_ENG"),
+        ("AC205", "tbm.van.sc01@studyapp.vn",  "Trần Quốc Việt",    "R03", "SUB_LIT"),
+    };
+
+    var changed = false;
+    foreach (var s in staff)
+    {
+        var exists = await context.Accounts.AnyAsync(a => a.AccountId == s.Id || a.Email == s.Email);
+        if (exists) continue;
+        if (!await context.Subjects.AnyAsync(x => x.SubjectId == s.Subject)) continue;
+
+        context.Accounts.Add(new Account
+        {
+            AccountId = s.Id,
+            Email = s.Email,
+            Password = BCrypt.Net.BCrypt.HashPassword("123456"),
+            FullName = s.Name,
+            RoleId = s.Role,
+            SchoolId = "SC01",
+            SubjectId = s.Subject,
+            Status = 1,
+            CreatedDate = DateTime.UtcNow
+        });
+        changed = true;
+    }
+
+    if (changed) await context.SaveChangesAsync();
 }
 
 static async Task EnsureQuestionSampleDataAsync(IServiceProvider services)

@@ -27,6 +27,12 @@ public partial class Question
 
     public string? ImageAnswer { get; set; }
 
+    public string ApprovalStatus { get; set; } = "APPROVED";
+
+    public string? RejectReason { get; set; }
+
+    public DateTime? CreatedDate { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<Answer> Answers { get; set; } = new List<Answer>();

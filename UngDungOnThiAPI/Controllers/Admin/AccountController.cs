@@ -94,7 +94,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
         // GET: api/admin/accounts/schools
       
         [HttpGet("schools")]
-        public async Task<IActionResult> GetSchools([FromQuery] string? includeSchoolId = null)
+        public async Task<IActionResult> GetSchools()
         {
             var schools = await _context.Schools
                 .AsNoTracking().Where(s=>s.Status==1)
@@ -195,7 +195,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 });
             }
 
-            
+            // Kiểm tra thông tin trường
             if (roleId == "R01" ||
                 roleId == "R02" ||
                 roleId == "R03")
@@ -226,7 +226,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 }
             }
 
-            
+            // Kiểm tra môn học
             if (roleId == "R02" || roleId == "R03")
             {
                 if (subjectId == null)
@@ -249,10 +249,11 @@ namespace UngDungOnThiAPI.Controllers.Admin
                 subjectId = null;
             }
 
+            // Admin không thuộc trường nào
             if (roleId == "R04")
                 schoolId = null;
 
-            
+            // Kiểm tra email trùng
             bool emailExists = await _context.Accounts
                 .AnyAsync(a => a.Email.ToLower() == email);
 
@@ -262,7 +263,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                     message = "Email đã được sử dụng."
                 });
 
-            
+            // Kiểm tra vai trò tồn tại
             var role = await _context.Roles
                 .FirstOrDefaultAsync(r => r.RoleId == roleId);
 
@@ -272,7 +273,7 @@ namespace UngDungOnThiAPI.Controllers.Admin
                     message = "Không tìm thấy vai trò trong hệ thống."
                 });
 
-            
+            // Sinh AccountId theo định dạng AC001, AC002...
             var existingIds = await _context.Accounts
                 .Select(a => a.AccountId)
                 .ToListAsync();

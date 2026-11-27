@@ -38,10 +38,5 @@ public partial class Exam
     public virtual School? School { get; set; }
 
     public virtual Subject? Subject { get; set; }
-    public bool IsDeleted { get; set; } = false;
-
-
-    public string ApprovalStatus { get; set; } = "APPROVED";
-
-    public string? RejectReason { get; set; }
+    public bool IsDeleted { get; set; } = false;    
 }

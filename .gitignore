@@ -12,3 +12,6 @@ Firebase/serviceAccountKey.json
 **/bin/
 **/obj/
 .vs/
+
+*firebase-adminsdk*.json
+UngDungOnThiAPI/Firebase/*.json

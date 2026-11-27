@@ -28,10 +28,6 @@ public partial class StudyAppContext : DbContext
 
     public virtual DbSet<Notification> Notifications { get; set; }
 
-    public virtual DbSet<Assignment> Assignments { get; set; }
-
-    public virtual DbSet<AssignmentSubmission> AssignmentSubmissions { get; set; }
-
     public virtual DbSet<Question> Questions { get; set; }
 
     public virtual DbSet<Report> Reports { get; set; }

@@ -35,6 +35,7 @@ public sealed class NotificationScheduler : BackgroundService
             var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
             dueIds = await context.Notifications
                 .Where(notification => !notification.IsSent
+                    && notification.SentDate != null
                     && notification.SentDate <= DateTime.UtcNow)
                 .OrderBy(notification => notification.SentDate)
                 .Select(notification => notification.NotificationId)
@@ -65,7 +66,10 @@ public sealed class NotificationScheduler : BackgroundService
         var context = scope.ServiceProvider.GetRequiredService<StudyAppContext>();
         var notification = await context.Notifications
             .FirstOrDefaultAsync(
-                item => item.NotificationId == notificationId && !item.IsSent,
+                item => item.NotificationId == notificationId
+                    && !item.IsSent
+                    && item.SentDate != null
+                    && item.SentDate <= DateTime.UtcNow,
                 stoppingToken);
         if (notification is null)
         {
@@ -108,5 +112,14 @@ public sealed class NotificationScheduler : BackgroundService
         notification.RecipientCount = accountIds.Count;
         notification.IsSent = true;
         await context.SaveChangesAsync(stoppingToken);
+
+        var notificationPushService = scope.ServiceProvider
+            .GetRequiredService<NotificationPushService>();
+        await notificationPushService.SendToAccountsAsync(
+            accountIds,
+            notification.NotificationId,
+            notification.Title,
+            notification.Content,
+            stoppingToken);
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UngDungOnThiAPI.DataAccess;
+using UngDungOnThiAPI.Models.Entities;
 
 namespace UngDungOnThiAPI.Controllers;
 
@@ -86,8 +87,88 @@ public sealed class NotificationsController : ControllerBase
         return NoContent();
     }
 
+    [HttpDelete("{notificationId}")]
+    public async Task<IActionResult> DeleteMine(string notificationId)
+    {
+        var recipient = await _context.UserNotifications
+            .FirstOrDefaultAsync(item =>
+                item.NotificationId == notificationId
+                && item.AccountId == CurrentAccountId());
+        if (recipient is null)
+        {
+            return NotFound();
+        }
+
+        _context.UserNotifications.Remove(recipient);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPost("device")]
+    public async Task<IActionResult> RegisterDevice(DeviceRegistrationInput input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        var accountId = CurrentAccountId();
+        var devices = await _context.Devices
+            .Where(device => device.Fcmtoken == input.Token)
+            .ToListAsync();
+        var device = devices.FirstOrDefault();
+        if (device is null)
+        {
+            device = new Device
+            {
+                DeviceId = Guid.NewGuid().ToString("N"),
+                AccountId = accountId,
+                Fcmtoken = input.Token,
+                LastActive = DateTime.UtcNow
+            };
+            _context.Devices.Add(device);
+        }
+        else
+        {
+            device.AccountId = accountId;
+            device.LastActive = DateTime.UtcNow;
+            _context.Devices.RemoveRange(devices.Skip(1));
+        }
+
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
+    [HttpPost("device/unregister")]
+    public async Task<IActionResult> UnregisterDevice(DeviceRegistrationInput input)
+    {
+        if (!ModelState.IsValid)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        var accountId = CurrentAccountId();
+        var devices = await _context.Devices
+            .Where(device =>
+                device.AccountId == accountId && device.Fcmtoken == input.Token)
+            .ToListAsync();
+        if (devices.Count > 0)
+        {
+            _context.Devices.RemoveRange(devices);
+            await _context.SaveChangesAsync();
+        }
+
+        return NoContent();
+    }
+
     private string CurrentAccountId() =>
         User.FindFirstValue(JwtRegisteredClaimNames.Sub)
         ?? User.FindFirstValue(ClaimTypes.NameIdentifier)
         ?? throw new UnauthorizedAccessException("Token không có mã tài khoản.");
+}
+
+public sealed class DeviceRegistrationInput
+{
+    [System.ComponentModel.DataAnnotations.Required]
+    public string Token { get; set; } = "";
 }

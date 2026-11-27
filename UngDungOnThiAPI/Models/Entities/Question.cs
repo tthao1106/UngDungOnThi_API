@@ -27,6 +27,13 @@ public partial class Question
 
     public string? ImageAnswer { get; set; }
 
+    // Quy trình duyệt của Giáo viên / Trưởng bộ môn: DRAFT, PENDING, APPROVED, REJECTED, HIDDEN
+    public string ApprovalStatus { get; set; } = "APPROVED";
+
+    public string? RejectReason { get; set; }
+
+    public DateTime? CreatedDate { get; set; }
+
     public virtual Account Account { get; set; } = null!;
 
     public virtual ICollection<Answer> Answers { get; set; } = new List<Answer>();
